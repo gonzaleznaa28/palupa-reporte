@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Palupa Reporte">
+<meta name="theme-color" content="#F27B20">
+<title>Reporte Diario - Palupa</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #FFF8E1 0%, #FFFFFF 50%, #FFF3E6 100%); min-height: 100vh; color: #2C2C2C; }
+  .container { max-width: 480px; margin: 0 auto; padding: 24px 16px; }
+
+  /* Header */
+  .header { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+  .header-icon { width: 36px; height: 36px; border-radius: 12px; background: linear-gradient(135deg, #F27B20, #FF9800); display: flex; align-items: center; justify-content: center; color: white; font-weight: 900; font-size: 14px; box-shadow: 0 2px 8px rgba(242,123,32,0.3); }
+  .header-title { font-size: 18px; font-weight: 800; color: #D96A15; letter-spacing: -0.3px; }
+  .header-date { font-size: 12px; color: #999; margin-top: -2px; }
+
+  /* Progress */
+  .progress-wrap { margin-bottom: 24px; }
+  .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .progress-label { font-size: 11px; font-weight: 700; color: #999; text-transform: uppercase; letter-spacing: 0.8px; }
+  .progress-pct { font-size: 12px; font-weight: 800; color: #F27B20; }
+  .progress-bar { width: 100%; height: 8px; background: #f0f0f0; border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #F27B20, #FFC107); transition: width 0.5s ease; }
+
+  /* Sections */
+  .sections { display: flex; flex-direction: column; gap: 12px; }
+  .section { background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border: 1px solid #f0f0f0; transition: border-color 0.2s; }
+  .section.open { border: 2px solid #F27B20; }
+  .section-header { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; cursor: pointer; border: none; background: none; text-align: left; }
+  .section-left { display: flex; align-items: center; gap: 12px; }
+  .section-icon { font-size: 20px; }
+  .section-title { font-size: 14px; font-weight: 700; color: #2C2C2C; }
+  .section-dots { display: flex; align-items: center; gap: 5px; margin-top: 4px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #e0e0e0; transition: background 0.3s; }
+  .dot.filled { background: #43A047; }
+  .section-count { font-size: 11px; color: #bbb; margin-left: 4px; }
+  .section-arrow { font-size: 12px; color: #ccc; transition: transform 0.2s; }
+  .section.open .section-arrow { transform: rotate(180deg); }
+
+  /* Fields */
+  .section-fields { padding: 0 16px 16px; border-top: 1px solid #f5f5f5; }
+  .field { padding-top: 14px; }
+  .field-label { font-size: 11px; font-weight: 700; color: #777; text-transform: uppercase; letter-spacing: 0.5px; }
+  .field input, .field textarea { width: 100%; margin-top: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid #e0e0e0; font-size: 16px; font-family: inherit; color: #2C2C2C; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+  .field input:focus, .field textarea:focus { border-color: #F27B20; box-shadow: 0 0 0 3px rgba(242,123,32,0.12); }
+  .field textarea { resize: none; min-height: 56px; }
+  .field input::placeholder, .field textarea::placeholder { color: #ccc; }
+
+  /* Yes/No toggle */
+  .yesno { display: flex; gap: 8px; margin-top: 6px; }
+  .yesno button { padding: 8px 18px; border-radius: 10px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+  .yesno .btn-si { background: #f0f0f0; color: #999; }
+  .yesno .btn-si.active { background: #43A047; color: white; box-shadow: 0 2px 8px rgba(67,160,71,0.3); }
+  .yesno .btn-no { background: #f0f0f0; color: #999; }
+  .yesno .btn-no.active { background: #EF5350; color: white; box-shadow: 0 2px 8px rgba(239,83,80,0.3); }
+
+  /* Buttons */
+  .btn-preview { width: 100%; padding: 16px; border-radius: 16px; border: none; background: linear-gradient(135deg, #F27B20, #FF9800); color: white; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(242,123,32,0.35); margin-top: 24px; transition: transform 0.1s; }
+  .btn-preview:active { transform: scale(0.98); }
+  .btn-reset { width: 100%; padding: 12px; border: none; background: none; color: #ccc; font-size: 13px; cursor: pointer; margin-top: 12px; }
+  .btn-reset:hover { color: #EF5350; }
+  .footer { text-align: center; font-size: 11px; color: #ddd; margin-top: 24px; padding-bottom: 20px; }
+
+  /* Preview screen */
+  .preview-screen { display: none; }
+  .preview-screen.visible { display: block; }
+  .main-screen.hidden { display: none; }
+  .btn-back { width: 40px; height: 40px; border-radius: 50%; background: white; border: none; box-shadow: 0 2px 8px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; color: #999; }
+  .preview-header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+  .preview-title { font-size: 20px; font-weight: 800; color: #D96A15; }
+  .preview-sub { font-size: 12px; color: #999; }
+  .preview-box { background: white; border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); padding: 20px; border-top: 4px solid #F27B20; margin-bottom: 16px; white-space: pre-wrap; font-size: 14px; line-height: 1.7; color: #444; }
+  .btn-copy { width: 100%; padding: 16px; border-radius: 14px; border: none; background: linear-gradient(135deg, #F27B20, #FF9800); color: white; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(242,123,32,0.35); transition: background 0.3s; }
+  .btn-copy.copied { background: #43A047; }
+  .btn-copy:active { transform: scale(0.98); }
+  .copy-hint { text-align: center; font-size: 12px; color: #bbb; margin-top: 12px; }
+  .btn-back-edit { width: 100%; padding: 12px; border-radius: 12px; border: none; background: white; color: #999; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- ═══ MAIN SCREEN ═══ -->
+  <div id="mainScreen" class="main-screen">
+    <div class="header">
+      <div class="header-icon">P</div>
+      <div>
+        <div class="header-title">Reporte Diario</div>
+        <div class="header-date" id="headerDate"></div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-header">
+        <span class="progress-label">Progreso del reporte</span>
+        <span class="progress-pct" id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+
+    <div class="sections" id="sectionsContainer"></div>
+
+    <button class="btn-preview" onclick="showPreview()">👁️ Ver reporte y copiar</button>
+    <button class="btn-reset" onclick="resetAll()">Borrar todo y empezar de cero</button>
+    <div class="footer">Palupa Insumos — Reporte de cierre</div>
+  </div>
+
+  <!-- ═══ PREVIEW SCREEN ═══ -->
+  <div id="previewScreen" class="preview-screen">
+    <div class="preview-header">
+      <button class="btn-back" onclick="hidePreview()">←</button>
+      <div>
+        <div class="preview-title">Vista Previa</div>
+        <div class="preview-sub">Revisá antes de enviar</div>
+      </div>
+    </div>
+    <div class="preview-box" id="previewText"></div>
+    <button class="btn-copy" id="btnCopy" onclick="copyReport()">📋 Copiar reporte</button>
+    <div class="copy-hint">Copialo y pegalo en el grupo de WhatsApp con Natalia y Leandro</div>
+    <button class="btn-back-edit" onclick="hidePreview()">← Volver a editar</button>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───
+const SECTIONS = [
+  { id:"pedidos", title:"Pedidos del Día", icon:"📦", fields:[
+    { id:"pedidos_online", label:"Pedidos online despachados", type:"number", placeholder:"0" },
+    { id:"pedidos_correo", label:"Pedidos enviados por correo", type:"number", placeholder:"0" },
+    { id:"pedidos_miguel", label:"Pedidos enviados con Miguel", type:"number", placeholder:"0" },
+    { id:"pedidos_pendientes", label:"Pedidos pendientes para mañana", type:"number", placeholder:"0" },
+    { id:"pedidos_obs", label:"Observaciones de pedidos", type:"text", placeholder:"Ej: Pedido #452 faltó un esmalte, se envía mañana..." },
+  ]},
+  { id:"caja", title:"Resumen de Caja", icon:"💰", fields:[
+    { id:"caja_efectivo", label:"Total efectivo", type:"money", placeholder:"$0" },
+    { id:"caja_transferencia", label:"Total transferencias", type:"money", placeholder:"$0" },
+    { id:"caja_tarjeta", label:"Total tarjeta (débito + crédito)", type:"money", placeholder:"$0" },
+    { id:"caja_cuadra", label:"¿La caja cuadra?", type:"yesno" },
+    { id:"caja_obs", label:"Observaciones de caja", type:"text", placeholder:"Ej: Diferencia de $500 a favor..." },
+  ]},
+  { id:"stock", title:"Stock y Faltantes", icon:"📋", fields:[
+    { id:"stock_revision", label:"¿Se hizo la recorrida de stock hoy?", type:"yesno" },
+    { id:"stock_enviado_mili", label:"¿Se envió planilla a Mili?", type:"yesno" },
+    { id:"stock_yamile", label:"Faltantes de librería (reportados por Yamile)", type:"text", placeholder:"Ej: Rollitos de papel, marcadores negros..." },
+    { id:"stock_ludmila", label:"Faltantes de limpieza (reportados por Ludmila)", type:"text", placeholder:"Ej: Lavandina, trapos de piso..." },
+  ]},
+  { id:"equipo", title:"Equipo y Local", icon:"👥", fields:[
+    { id:"equipo_ausencias", label:"¿Hubo ausencias hoy?", type:"text", placeholder:"Ej: Todas presentes / Ludmila llegó tarde 15 min..." },
+    { id:"equipo_limpieza", label:"¿Se completó la limpieza general?", type:"yesno" },
+    { id:"equipo_checklist", label:"¿Se completó el checklist de cierre?", type:"yesno" },
+    { id:"equipo_obs", label:"Observaciones del equipo", type:"text", placeholder:"Ej: Yamile tuvo muchos clientes, necesitó apoyo de Ludmila..." },
+  ]},
+  { id:"novedades", title:"Novedades y Problemas", icon:"⚡", fields:[
+    { id:"nov_clientas", label:"Novedades con clientas", type:"text", placeholder:"Ej: Clienta pidió producto que no tenemos, consulta de mayorista..." },
+    { id:"nov_problemas", label:"Problemas del día", type:"text", placeholder:"Ej: Posnet sin señal, faltó cambio, reclamo..." },
+    { id:"nov_positivo", label:"Algo positivo del día", type:"text", placeholder:"Ej: Venta grande a profesora nueva, clienta dejó reseña..." },
+    { id:"nov_pedido_directivos", label:"¿Necesitás algo de los directivos?", type:"text", placeholder:"Ej: Definir precio producto nuevo, confirmar pedido proveedor..." },
+  ]},
+];
+
+let data = {};
+let openSection = null;
+
+// ─── DATE ───
+function formatDate() {
+  const d = new Date();
+  const dias = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+  const meses = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  return dias[d.getDay()] + " " + d.getDate() + " de " + meses[d.getMonth()];
+}
+
+// ─── RENDER ───
+function render() {
+  document.getElementById("headerDate").textContent = formatDate();
+  updateProgress();
+  renderSections();
+}
+
+function updateProgress() {
+  let total = 0, filled = 0;
+  SECTIONS.forEach(s => { s.fields.forEach(f => { total++; const v = data[f.id]; if (v && v !== "" && v !== "0") filled++; }); });
+  const pct = Math.round((filled / total) * 100);
+  document.getElementById("progressPct").textContent = pct + "%";
+  document.getElementById("progressPct").style.color = pct === 100 ? "#43A047" : "#F27B20";
+  const fill = document.getElementById("progressFill");
+  fill.style.width = pct + "%";
+  fill.style.background = pct === 100 ? "#43A047" : "linear-gradient(90deg, #F27B20, #FFC107)";
+}
+
+function renderSections() {
+  const container = document.getElementById("sectionsContainer");
+  container.innerHTML = "";
+  SECTIONS.forEach(section => {
+    const isOpen = openSection === section.id;
+    const filledCount = section.fields.filter(f => { const v = data[f.id]; return v && v !== "" && v !== "0"; }).length;
+    const div = document.createElement("div");
+    div.className = "section" + (isOpen ? " open" : "");
+
+    let dotsHtml = section.fields.map(f => {
+      const v = data[f.id];
+      const filled = v && v !== "" && v !== "0";
+      return '<div class="dot' + (filled ? " filled" : "") + '"></div>';
+    }).join("");
+
+    div.innerHTML = '<div class="section-header" onclick="toggleSection(\'' + section.id + '\')">' +
+      '<div class="section-left">' +
+        '<span class="section-icon">' + section.icon + '</span>' +
+        '<div><div class="section-title">' + section.title + '</div>' +
+        '<div class="section-dots">' + dotsHtml + '<span class="section-count">' + filledCount + '/' + section.fields.length + '</span></div></div>' +
+      '</div>' +
+      '<span class="section-arrow">▼</span></div>';
+
+    if (isOpen) {
+      let fieldsHtml = '<div class="section-fields">';
+      section.fields.forEach(f => {
+        fieldsHtml += '<div class="field"><div class="field-label">' + f.label + '</div>';
+        if (f.type === "yesno") {
+          const val = data[f.id] || "";
+          fieldsHtml += '<div class="yesno">' +
+            '<button class="btn-si' + (val === "sí" ? " active" : "") + '" onclick="setField(\'' + f.id + '\',\'sí\')">✓ Sí</button>' +
+            '<button class="btn-no' + (val === "no" ? " active" : "") + '" onclick="setField(\'' + f.id + '\',\'no\')">✗ No</button></div>';
+        } else if (f.type === "number") {
+          fieldsHtml += '<input type="number" inputmode="numeric" min="0" value="' + (data[f.id] || "") + '" placeholder="' + f.placeholder + '" oninput="setField(\'' + f.id + '\',this.value)">';
+        } else if (f.type === "money") {
+          fieldsHtml += '<input type="text" inputmode="numeric" value="' + (data[f.id] || "") + '" placeholder="' + f.placeholder + '" oninput="setField(\'' + f.id + '\',this.value.replace(/[^0-9.,]/g,\'\'))">';
+        } else {
+          fieldsHtml += '<textarea placeholder="' + f.placeholder + '" oninput="setField(\'' + f.id + '\',this.value)">' + (data[f.id] || "") + '</textarea>';
+        }
+        fieldsHtml += '</div>';
+      });
+      fieldsHtml += '</div>';
+      div.innerHTML += fieldsHtml;
+    }
+    container.appendChild(div);
+  });
+}
+
+function toggleSection(id) { openSection = openSection === id ? null : id; renderSections(); }
+function setField(id, val) { data[id] = val; updateProgress(); renderSections(); }
+
+// ─── REPORT ───
+function generateReport() {
+  const date = formatDate();
+  let m = "🧡 *REPORTE DIARIO PALUPA*\n📅 " + date + "\n\n";
+
+  m += "📦 *PEDIDOS*\n";
+  m += "• Online despachados: " + (data.pedidos_online || 0) + "\n";
+  m += "• Por correo: " + (data.pedidos_correo || 0) + "\n";
+  m += "• Con Miguel: " + (data.pedidos_miguel || 0) + "\n";
+  m += "• Pendientes mañana: " + (data.pedidos_pendientes || 0) + "\n";
+  if (data.pedidos_obs) m += "• Obs: " + data.pedidos_obs + "\n";
+  m += "\n";
+
+  m += "💰 *CAJA*\n";
+  if (data.caja_efectivo) m += "• Efectivo: $" + data.caja_efectivo + "\n";
+  if (data.caja_transferencia) m += "• Transferencias: $" + data.caja_transferencia + "\n";
+  if (data.caja_tarjeta) m += "• Tarjeta: $" + data.caja_tarjeta + "\n";
+  const total = (parseFloat(data.caja_efectivo || 0) + parseFloat(data.caja_transferencia || 0) + parseFloat(data.caja_tarjeta || 0));
+  if (total > 0) m += "• *Total del día: $" + total.toLocaleString("es-AR") + "*\n";
+  m += "• Caja cuadra: " + (data.caja_cuadra === "sí" ? "✅ Sí" : data.caja_cuadra === "no" ? "❌ No" : "—") + "\n";
+  if (data.caja_obs) m += "• Obs: " + data.caja_obs + "\n";
+  m += "\n";
+
+  m += "📋 *STOCK Y FALTANTES*\n";
+  m += "• Recorrida de stock: " + (data.stock_revision === "sí" ? "✅" : data.stock_revision === "no" ? "❌" : "—") + "\n";
+  m += "• Planilla a Mili: " + (data.stock_enviado_mili === "sí" ? "✅ Enviada" : data.stock_enviado_mili === "no" ? "❌ No enviada" : "—") + "\n";
+  if (data.stock_yamile) m += "• 🗒️ Librería (Yamile): " + data.stock_yamile + "\n";
+  if (data.stock_ludmila) m += "• 🧹 Limpieza (Ludmila): " + data.stock_ludmila + "\n";
+  m += "\n";
+
+  m += "👥 *EQUIPO*\n";
+  if (data.equipo_ausencias) m += "• Asistencia: " + data.equipo_ausencias + "\n";
+  m += "• Limpieza general: " + (data.equipo_limpieza === "sí" ? "✅" : data.equipo_limpieza === "no" ? "❌" : "—") + "\n";
+  m += "• Checklist cierre: " + (data.equipo_checklist === "sí" ? "✅" : data.equipo_checklist === "no" ? "❌" : "—") + "\n";
+  if (data.equipo_obs) m += "• Obs: " + data.equipo_obs + "\n";
+  m += "\n";
+
+  const hasNov = data.nov_clientas || data.nov_problemas || data.nov_positivo || data.nov_pedido_directivos;
+  if (hasNov) {
+    m += "⚡ *NOVEDADES*\n";
+    if (data.nov_clientas) m += "• Clientas: " + data.nov_clientas + "\n";
+    if (data.nov_problemas) m += "• ❗ Problemas: " + data.nov_problemas + "\n";
+    if (data.nov_positivo) m += "• 🌟 Positivo: " + data.nov_positivo + "\n";
+    if (data.nov_pedido_directivos) m += "• 📌 Necesito de ustedes: " + data.nov_pedido_directivos + "\n";
+  }
+  m += "\n— Verónica 🧡";
+  return m;
+}
+
+// ─── SCREENS ───
+function showPreview() {
+  document.getElementById("mainScreen").classList.add("hidden");
+  document.getElementById("previewScreen").classList.add("visible");
+  document.getElementById("previewText").textContent = generateReport();
+  document.getElementById("btnCopy").textContent = "📋 Copiar reporte";
+  document.getElementById("btnCopy").classList.remove("copied");
+}
+
+function hidePreview() {
+  document.getElementById("mainScreen").classList.remove("hidden");
+  document.getElementById("previewScreen").classList.remove("visible");
+}
+
+function copyReport() {
+  const text = generateReport();
+  const btn = document.getElementById("btnCopy");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = "✓ ¡Copiado!";
+      btn.classList.add("copied");
+      setTimeout(() => { btn.textContent = "📋 Copiar reporte"; btn.classList.remove("copied"); }, 2500);
+    }).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, 99999);
+  document.execCommand("copy");
+  document.body.removeChild(ta);
+  const btn = document.getElementById("btnCopy");
+  btn.textContent = "✓ ¡Copiado!";
+  btn.classList.add("copied");
+  setTimeout(() => { btn.textContent = "📋 Copiar reporte"; btn.classList.remove("copied"); }, 2500);
+}
+
+function resetAll() {
+  if (confirm("¿Segura que querés borrar todo y empezar de cero?")) {
+    data = {};
+    openSection = null;
+    render();
+  }
+}
+
+// ─── INIT ───
+render();
+</script>
+</body>
+</html>
